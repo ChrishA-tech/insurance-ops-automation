@@ -1,0 +1,30 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  run-pipelines:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: p1 bordereaux ingestion
+        working-directory: p1_bordereaux
+        run: python generate_data.py && python pipeline.py
+      - name: p2 data-quality controls
+        working-directory: p2_dq_controls
+        run: python dq_checks.py
+      - name: p4 complaints triage
+        working-directory: p4_complaints_triage
+        run: python triage.py
+      - name: p5 MCP server
+        working-directory: p5_mcp_server
+        run: python test_client.py
+      - name: p6 agent harness eval
+        working-directory: p6_agent_harness_eval
+        run: python harness.py
+      - name: p7 Claude Code hooks
+        working-directory: p7_claude_code_skill
+        run: python test_hooks.py
