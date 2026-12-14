@@ -28,3 +28,30 @@ jobs:
       - name: p7 Claude Code hooks
         working-directory: p7_claude_code_skill
         run: python test_hooks.py
+
+  deliver:
+    name: Package checked source
+    needs: [run-pipelines]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Archive the exact revision and record its checksum
+        run: |
+          mkdir -p "$RUNNER_TEMP/release"
+          git archive --format=tar.gz --prefix=insurance-ops-automation/ -o "$RUNNER_TEMP/release/insurance-ops-automation.tar.gz" "$GITHUB_SHA"
+          cd "$RUNNER_TEMP/release"
+          sha256sum insurance-ops-automation.tar.gz > SHA256SUMS
+          sha256sum --check SHA256SUMS
+      - uses: actions/upload-artifact@v6
+        with:
+          name: insurance-ops-automation-${{ github.sha }}
+          path: ${{ runner.temp }}/release/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
